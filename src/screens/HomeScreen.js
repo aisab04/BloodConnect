@@ -1,38 +1,109 @@
-import React from "react";
-import { Text, View, StyleSheet, Dimensions, ScrollView} from "react-native";
-import Cards from './components/Cards';
-import Svg, {Path} from 'react-native-svg';
+import React, {useState, useEffect} from "react";
+import { Text, View, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityIndicator, Linking } from "react-native";
+import { parseRssFeed } from '../utils/parseRss';
 
+const NEWS_FEED_URL = 'https://www.ztmfbih.ba/index.php?option=com_content&view=category&layout=blog&id=87&format=feed&type=rss';
 
 const HomeScreen = () => {
-  return ( 
-    <><ScrollView scrollIndicatorInsets={{ right: 1 }}><View style={styles.container}>
-      <View style={styles.top}>
-        <View style={styles.box}>
-          <Svg
-            height={200}
-            width={Dimensions.get('screen').width}
-            viewBox="0 0 1440 320"
-            style={styles.topWavy}
-          >
-            <Path fill="#8b0000" fill-opacity="1" d="M0,224L40,197.3C80,171,160,117,240,133.3C320,149,400,235,480,266.7C560,299,640,277,720,229.3C800,181,880,107,960,106.7C1040,107,1120,181,1200,224C1280,267,1360,277,1400,282.7L1440,288L1440,0L1400,0C1360,0,1280,0,1200,0C1120,0,1040,0,960,0C880,0,800,0,720,0C640,0,560,0,480,0C400,0,320,0,240,0C160,0,80,0,40,0L0,0Z"></Path>
-          </Svg></View></View></View><Cards /></ScrollView></>
+  const [news, setNews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const loadNews = async () => {
+      try {
+        const response = await fetch(NEWS_FEED_URL);
+        const xml = await response.text();
+        const items = parseRssFeed(xml);
+        setNews(items);
+      } catch (e) {
+        console.log('Greška pri učitavanju vijesti:', e.message);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadNews();
+  }, []);
+
+  return (
+    <ScrollView style={{flex:1, backgroundColor:'#fff'}}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Novosti</Text>
+        <Text style={styles.headerSubtitle}>Zavod za transfuzijsku medicinu FBiH</Text>
+      </View>
+      {loading ? (
+        <ActivityIndicator color="#8b0000" size="large" style={{marginTop:40}} />
+      ) : error || news.length === 0 ? (
+        <Text style={styles.emptyText}>Trenutno nije moguće učitati vijesti sa ztmfbih.ba. Provjeri internet konekciju.</Text>
+      ) : (
+        news.map((item, index) => (
+          <TouchableOpacity key={index} style={styles.card} onPress={() => item.link && Linking.openURL(item.link)}>
+            {item.image ? <Image source={{uri:item.image}} style={styles.cardImage} /> : null}
+            <View style={styles.cardBody}>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              {item.description ? (
+                <Text style={styles.cardDescription} numberOfLines={3}>{item.description}</Text>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+        ))
+      )}
+      <View style={{height:30}} />
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  text: {
-    fontSize: 30,
+  header: {
+    backgroundColor: '#8b0000',
+    padding: 24,
+    paddingTop: 30,
   },
-  container:{
-    flex:1, marginBottom:100
-}, 
-top:{},
-bottom:{},
-box:{
-  backgroundColor:'#8b0000',
-  height:80
-}
+  headerTitle: {
+    color: '#fff',
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  headerSubtitle: {
+    color: '#f2d5d5',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#888',
+    marginTop: 40,
+    paddingHorizontal: 30,
+  },
+  card: {
+    marginHorizontal: 18,
+    marginTop: 18,
+    backgroundColor: '#f7f7f7',
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: {width:0, height:2},
+    shadowOpacity: 0.1,
+    elevation: 3,
+  },
+  cardImage: {
+    width: '100%',
+    height: 160,
+  },
+  cardBody: {
+    padding: 14,
+  },
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#333',
+  },
+  cardDescription: {
+    marginTop: 6,
+    fontSize: 14,
+    color: '#666',
+  },
 });
 
 export default HomeScreen;

@@ -29,7 +29,7 @@ function App(){
   if (initializing) return null;
   if(!user){
     return(
-      <Stack.Navigator>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
 <Stack.Screen
 name='Login'
 component={LogScreen}
